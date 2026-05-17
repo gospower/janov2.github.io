@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HOME</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Bebas+Neue&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a08;
+      --fg: #e8e2d5;
+      --accent: #c8a96e;
+      --muted: rgba(232, 226, 213, 0.35);
+      --card-w: clamp(260px, 38vw, 520px); 
+      --card-h: clamp(340px, 90vh, 780px); /* Este maneja el ancho de la imagen. El 90vh significa que ocupa el 90% del alto de la ventana */
+      --gap: clamp(30px, 2vw, 2px); /* distancia entre imagenes */
+      --pad: clamp(32px, 6vw, 80px);
+      --sb-w: 48px;
+      --sb-open: 240px;
+    }
+
+    html, body {
+      width: 100%; height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      cursor: none;
+    }
+
+    body {
+      animation: fadeIn 0.9s ease forwards;
+    }
+
+    @keyframes fadeIn {
+       from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* Cursor */
+    #cursor {
+      position: fixed; top: 0; left: 0;
+      width: 10px; height: 10px;
+      background: var(--accent); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width .25s ease, height .25s ease, opacity .25s ease;
+      mix-blend-mode: difference;
+    }
+    #cursor.hovering { width: 48px; height: 48px; opacity: .6; }
+
+    /* Header */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 32px var(--pad);
+      padding-left: calc(var(--sb-w) + var(--pad));
+      display: flex; align-items: flex-end; justify-content: space-between;
+      pointer-events: none;
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(22px, 3vw, 36px);
+      letter-spacing: .18em; line-height: 1;
+    }
+    .header-meta {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px; font-style: italic;
+      color: var(--muted); letter-spacing: .08em;
+    }
+
+    /* Scroll hint */
+    .scroll-hint {
+      position: fixed; bottom: 36px;
+      left: calc(var(--sb-w) + var(--pad));
+      display: flex; align-items: center; gap: 14px;
+      z-index: 100; opacity: 1; transition: opacity .5s ease;
+    }
+    .scroll-hint.hidden { opacity: 0; }
+    .scroll-hint span {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 12px; letter-spacing: .18em;
+      text-transform: uppercase; color: var(--muted);
+    }
+    .arrow-line { width: 48px; height: 1px; background: var(--muted); position: relative; overflow: visible; }
+    .arrow-line::after {
+      content: ''; position: absolute; right: -1px; top: -3px;
+      width: 7px; height: 7px;
+      border-right: 1px solid var(--muted); border-top: 1px solid var(--muted);
+      transform: rotate(45deg);
+    }
+
+    /* Progress */
+    .progress-bar {
+      position: fixed; bottom: 0; left: var(--sb-w);
+      height: 2px; width: 0%;
+      background: var(--accent); z-index: 100;
+      transition: width .1s linear;
+    }
+
+    /* Counter */
+    .counter {
+      position: fixed; bottom: 36px; right: var(--pad);
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px; letter-spacing: .2em;
+      color: var(--muted); z-index: 100;
+    }
+    .counter .current { font-size: 28px; color: var(--fg); line-height: 1; display: block; }
+
+    /* Track */
+    .track-wrapper {
+      position: fixed; inset: 0; left: var(--sb-w);
+      display: flex; align-items: center;
+      overflow: hidden;
+    }
+    .track {
+      display: flex; align-items: center;
+      gap: var(--gap); padding: 0 var(--pad);
+      will-change: transform;
+      transition: transform .85s cubic-bezier(.16,1,.3,1);
+    }
+
+    /* Cards */
+    .card {
+      flex: 0 0 var(--card-w); height: var(--card-h);
+      position: relative; overflow: hidden;
+      border-radius: 2px; cursor: none;
+    }
+    .card img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transform: scale(1.08);
+      transition: transform 1s cubic-bezier(.16,1,.3,1), filter .6s ease;
+      filter: grayscale(20%) brightness(.88);
+    }
+    .card.active img { transform: scale(1); filter: grayscale(0%) brightness(1); }
+    .card-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(10,10,8,.72) 0%, rgba(10,10,8,.1) 50%, transparent 100%);
+      transition: opacity .5s ease;
+    }
+    .card.active .card-overlay { opacity: .6; }
+    .card-info {
+      position: absolute; bottom: 0; left: 0; right: 0;
+      padding: 28px 28px 32px;
+      transform: translateY(8px);
+      transition: transform .6s cubic-bezier(.16,1,.3,1), opacity .4s ease;
+      opacity: 0;
+    }
+    .card.active .card-info { transform: translateY(0); opacity: 1; }
+    .card-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .28em;
+      color: var(--accent); display: block; margin-bottom: 6px;
+    }
+    .card-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 2.2vw, 30px);
+      font-weight: 300; line-height: 1.15; letter-spacing: .02em;
+    }
+    .card-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px; font-style: italic;
+      color: var(--muted); margin-top: 4px; letter-spacing: .06em;
+    }
+    .card-link {
+      display: inline-block; margin-top: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 12px; letter-spacing: .22em;
+      color: var(--accent); text-decoration: none;
+      border-bottom: 1px solid rgba(200,169,110,.35);
+      padding-bottom: 2px;
+      transition: color .25s ease, border-color .25s ease;
+      cursor: none; background: none; border-top: none;
+      border-left: none; border-right: none;
+    }
+    .card-link:hover { color: #fff; border-color: rgba(255,255,255,.4); }
+
+     /* ── Modal ── */
+    #modal {
+      position: fixed; inset: 0; z-index: 800;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    #modal.open { opacity: 1; pointer-events: all; }
+
+    #modal-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(4,4,3,.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #modal-content {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+      max-width: min(90vw, 860px);
+      transform: scale(.94) translateY(16px);
+      transition: transform .45s cubic-bezier(.16,1,.3,1);
+    }
+    #modal.open #modal-content { transform: scale(1) translateY(0); }
+
+    #modal-img {
+      display: block;
+      max-width: 100%;
+      max-height: 80vh;
+      object-fit: contain;
+      border-radius: 2px;
+      box-shadow: 0 40px 100px rgba(0,0,0,.6);
+    }
+
+    #modal-caption {
+      margin-top: 20px; text-align: center;
+    }
+    #modal-caption .m-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(18px, 2vw, 26px);
+      font-weight: 300; letter-spacing: .04em;
+    }
+    #modal-caption .m-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px; font-style: italic;
+      color: var(--muted); margin-top: 4px; letter-spacing: .06em;
+    }
+
+    #modal-close {
+      position: fixed; top: 28px; right: 32px;
+      width: 40px; height: 40px;
+      background: none; border: 1px solid rgba(232,226,213,.15);
+      border-radius: 50%; cursor: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s ease, background .2s ease;
+      z-index: 2;
+    }
+    #modal-close:hover { border-color: var(--accent); background: rgba(200,169,110,.08); }
+    #modal-close svg { width: 14px; height: 14px; stroke: var(--fg); fill: none; stroke-width: 1.6; stroke-linecap: round; }
+
+    /* Glow */
+    .glow {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0; transition: opacity 1s ease;
+      background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(200,169,110,.06), transparent 70%);
+    }
+    body.loaded .glow { opacity: 1; }
+
+    /* Grain */
+    .grain {
+      position: fixed; inset: -50%; width: 200%; height: 200%;
+      z-index: 200; pointer-events: none; opacity: .04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      animation: grain-shift .4s steps(1) infinite;
+    }
+    /* vignette (oscurece los bordes, focaliza el centro)*/
+    .vignette {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.7) 100%);
+    }
+
+    /* scanlines (efecto pantalla CRT/retro)*/
+    .scanlines {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none;
+      background: repeating-linear-gradient(to bottom,transparent 0px, transparent 3px, rgba(0,0,0,0.08) 3px, rgba(0,0,0,0.08) 4px);
+    }
+    /* dots (efecto editorial/tipográfico)*/
+    .dots {
+      position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: 0.15;
+      background-image: radial-gradient(circle, var(--fg) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* hatch (estilo grabado)*/
+    .hatch {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.06;
+      background-image: repeating-linear-gradient(45deg, var(--fg) 0px, var(--fg) 1px, transparent 1px, transparent 8px);
+    }
+
+    /* ambient (más cálido, menos fotográfico)*/
+    .ambient {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background: radial-gradient(ellipse 80% 60% at 20% 80%, rgba(180,100,60,0.08), transparent),
+              radial-gradient(ellipse 60% 40% at 80% 20%, rgba(80,120,180,0.06), transparent);
+    }
+
+    @keyframes grain-shift {
+      0%  { transform: translate(0,0); }
+      25% { transform: translate(-3%,2%); }
+      50% { transform: translate(2%,-4%); }
+      75% { transform: translate(-1%,3%); }
+    }
+
+    /* ════════════ SIDEBAR ════════════ */
+    #sidebar {
+      position: fixed; top: 0; left: 0; height: 100%;
+      width: var(--sb-w);
+      z-index: 600;
+      display: flex; flex-direction: column;
+      background: rgba(8,8,6,.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(232,226,213,.08);
+      transition: width .52s cubic-bezier(.16,1,.3,1);
+      overflow: hidden;
+    }
+    #sidebar.open { width: var(--sb-open); }
+
+    /* hamburger */
+    #sb-toggle {
+      flex: 0 0 auto; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none; cursor: none;
+    }
+    .hbg { display: flex; flex-direction: column; gap: 5px; width: 18px; }
+    .hbg span {
+      display: block; height: 1px; background: var(--fg);
+      transform-origin: center;
+      transition: transform .42s cubic-bezier(.16,1,.3,1), opacity .28s ease;
+    }
+    .hbg span:nth-child(2) { width: 12px; }
+    #sidebar.open .hbg span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    #sidebar.open .hbg span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    #sidebar.open .hbg span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+    .sb-rule { height: 1px; background: rgba(232,226,213,.07); margin: 0 13px; flex: 0 0 auto; }
+
+    /* nav */
+    .sb-nav { flex: 1; display: flex; flex-direction: column; padding: 10px 0; overflow: hidden; }
+    .sb-nav a {
+      display: flex; align-items: center; gap: 15px;
+      padding: 0 13px; height: 50px;
+      text-decoration: none; white-space: nowrap;
+      position: relative; transition: background .22s ease;
+    }
+    .sb-nav a:hover { background: rgba(200,169,110,.06); }
+    .sb-nav a.active { background: rgba(200,169,110,.1); }
+    .sb-nav a.active::before {
+      content: ''; position: absolute;
+      left: 0; top: 50%; transform: translateY(-50%);
+      height: 20px; width: 2px;
+      background: var(--accent); border-radius: 0 2px 2px 0;
+    }
+
+    .sb-icon {
+      flex: 0 0 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      opacity: .55; transition: opacity .22s ease;
+    }
+    .sb-nav a:hover .sb-icon,
+    .sb-nav a.active .sb-icon { opacity: 1; }
+    .sb-icon svg {
+      width: 15px; height: 15px; stroke: var(--fg); fill: none;
+      stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .sb-nav a.active .sb-icon svg { stroke: var(--accent); }
+
+    .sb-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px; letter-spacing: .22em; color: var(--fg);
+      opacity: 0; transform: translateX(-10px);
+      transition: opacity .3s ease .1s, transform .42s cubic-bezier(.16,1,.3,1) .06s;
+    }
+    #sidebar.open .sb-label { opacity: 1; transform: translateX(0); }
+    #sidebar.open .sb-nav a.active .sb-label { color: var(--accent); }
+
+    /* footer name */
+    .sb-foot { flex: 0 0 auto; padding: 12px 0 24px; display: flex; justify-content: center; overflow: hidden; }
+    .sb-section-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 9px; font-style: italic;
+      letter-spacing: .16em; color: var(--muted);
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      white-space: nowrap; transition: opacity .2s ease;
+    }
+    #sidebar.open .sb-section-name { opacity: 0; }
+
+    /* backdrop */
+    #sb-backdrop {
+      position: fixed; inset: 0; z-index: 599;
+      background: rgba(0,0,0,.45);
+      opacity: 0; pointer-events: none; transition: opacity .4s ease;
+    }
+    #sb-backdrop.visible { opacity: 1; pointer-events: all; }
+
+    .logo-icon {
+        height: 40px;      /* Ajusta este valor a tu gusto (ej. 30px, 50px) */
+        width: auto;       /* Mantiene la proporción de la imagen */
+        display: block;    /* Evita espacios extra en la base */
+        object-fit: contain;
+    }
+
+    /* Ajuste opcional para el contenedor si quieres que el logo esté más separado */
+    
+    .logo-wrapper {
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      overflow: hidden;
+      transition: all 0.5s ease;
+      gap: 12px;         /* Espacio entre la imagen y el texto "JANO" */
+      pointer-events: auto; /* Asegurate de que esto siga aquí para que funcione el click */
+      /* ESTA ES LA LÍNEA CLAVE: */
+      pointer-events: auto; 
+    }
+
+    .brand-text {
+        font-family: 'Bebas Neue', sans-serif;
+        font-size: 32px;   /* Ajustalo para que combine con la altura del logo */
+        line-height: 1;
+        color: var(--fg);
+        letter-spacing: .18em;
+  
+        /* Los estilos que ya tenías para la animación */
+        max-width: 0;
+        opacity: 0;
+        white-space: nowrap;
+        transition: max-width 0.5s ease, opacity 0.3s ease, margin-left 0.3s ease;
+      }
+    
+
+    /* Esta clase la activaremos con JS */
+    .brand-text.expanded {
+     max-width: 250px; /* Un valor mayor al ancho real del texto */
+      opacity: 1;
+      margin-left: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+  <div class="hatch"></div>
+  <div class="glow"></div>
+  <div id="sb-backdrop"></div>
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+
+
+    <button id="sb-toggle" aria-label="Menú">
+      <div class="hbg"><span></span><span></span><span></span></div>
+    </button>
+
+    <div class="sb-rule"></div>
+
+    <div class="sb-nav">
+      
+      <a href="index.html" class="active">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        <span class="sb-label">Home</span>
+      </a>
+      <a href="proyectos.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+        <span class="sb-label">Proyectos</span>
+      </a>
+      <a href="sobrenosotros.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+        <span class="sb-label">Sobre nosotros</span>
+      </a>
+      <a href="contacto.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="sb-label">Contacto</span>
+      </a>
+      <!-- <a href="#">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="15" y2="12"/><line x1="3" y1="18" x2="18" y2="18"/></svg></span>
+        <span class="sb-label">Blog</span>
+      </a> -->
+    </div>
+
+    <div class="sb-rule"></div>
+
+    <div class="sb-foot">
+      <span class="sb-section-name" id="sbSectionName">Galería</span>
+    </div>
+
+  </nav>
+
+  <!-- HEADER -->
+  <header>
+    <!-- <div class="logo">JANO</div> -->
+     <div id="logo-container" class="logo-wrapper">
+    <img src="ISO JANO.png" alt="Logo" class="logo-icon">
+    <span id="brand-name" class="brand-text">JANO | HOME</span>
+</div>
+    <div class="header-meta">Trabajos</div>
+  </header>
+
+  <!-- GALLERY -->
+  <div class="track-wrapper">
+    <div class="track" id="track"></div>
+  </div>
+
+  <div class="scroll-hint" id="scrollHint">
+    <span>Desplazá</span>
+    <div class="arrow-line"></div>
+  </div>
+
+  <div class="counter">
+    <span class="current" id="counterCurrent">01</span>
+    <span id="counterTotal">/ 08</span>
+  </div>
+
+  <div class="progress-bar" id="progressBar"></div>
+
+  <!-- MODAL -->
+  <div id="modal">
+    <div id="modal-backdrop"></div>
+    <button id="modal-close" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div id="modal-content">
+      <img id="modal-img" src="" alt="" />
+      <div id="modal-caption">
+        <div class="m-title" id="modal-title"></div>
+        <div class="m-sub"   id="modal-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Data ─────────────────────────────────────────────────────────────────
+  const items = [
+    { src: "01.jpg", link: "01.jpg", title: "Estructura Vertical", sub: "Arquitectura — Buenos Aires", num: "01" },
+    { src: "02.jpg", link: "02.jpg", title: "Paisaje Austral", sub: "Naturaleza — Patagonia", num: "02" },
+    { src: "03.jpg", link: "03.jpg", title: "Luz Urbana", sub: "Fotografía — La Plata", num: "03" },
+    { src: "04.jpg", link: "04.jpg", title: "Retrato Interior", sub: "Personas — Studio", num: "04" },
+    { src: "https://picsum.photos/seed/abst5/800/1100", link: "#", title: "Forma y Vacío", sub: "Abstracción — 2025", num: "05" },
+    { src: "https://picsum.photos/seed/water6/800/1100", link: "#", title: "Reflejo Azul", sub: "Agua — Delta del Tigre", num: "06" },
+    { src: "https://picsum.photos/seed/mono7/800/1100", link: "#", title: "Escala de Grises", sub: "Contraste — Bs. As.", num: "07" },
+    { src: "https://picsum.photos/seed/gold8/800/1100", link: "#", title: "Hora Dorada", sub: "Luz natural — Atardecer", num: "08" },
+  ];
+
+  // ── Gallery Logic (Solo se ejecuta si existe el track) ──────────────────────
+  const track = document.getElementById("track");
+  let current = 0;
+
+																																																		
+  if (track) {
+    const total = items.length;
+    document.getElementById("counterTotal").textContent = "/ " + String(total).padStart(2, "0");
+
+    // Construir cards
+    items.forEach((item, i) => {
+      const card = document.createElement("div");
+      card.className = "card" + (i === 0 ? " active" : "");
+      card.innerHTML = `
+        <img src="${item.src}" alt="${item.title}" loading="${i < 2 ? 'eager' : 'lazy'}" />
+        <div class="card-overlay"></div>
+        <div class="card-info">
+          <span class="card-number">${item.num}</span>
+          <div class="card-title">${item.title}</div>
+          <div class="card-sub">${item.sub}</div>
+          ${item.link ? `<button class="card-link" data-src="${item.src}" data-title="${item.title}" data-sub="${item.sub}">Ver imagen ↗</button>` : ""}
+        </div>
+      `;
+      track.appendChild(card);
+    });
+
+																								
+
+																																																	
+					
+    const cards = () => document.querySelectorAll(".card");
+    const GAP_PX = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gap")) || 40;
+
+    function goTo(index) {
+      index = Math.max(0, Math.min(total - 1, index));
+      current = index;
+      const cardWidth = track.querySelector(".card").offsetWidth;
+      track.style.transform = `translateX(${-(index * (cardWidth + GAP_PX()))}px)`;
+      cards().forEach((c, i) => c.classList.toggle("active", i === current));
+      document.getElementById("counterCurrent").textContent = String(current + 1).padStart(2, "0");
+      document.getElementById("progressBar").style.width = ((current / (total - 1)) * 100) + "%";
+      document.getElementById("scrollHint").classList.toggle("hidden", current > 0);
+    }
+
+    // Eventos de la galería
+    window.addEventListener("wheel", e => {
+      if (Math.abs(e.deltaY) > 10) goTo(e.deltaY > 0 ? current + 1 : current - 1);
+								 
+					   
+											  
+													   
+													   
+    }, { passive: false });
+
+    window.addEventListener("keydown", e => {
+      if (["ArrowRight", "ArrowDown"].includes(e.key)) goTo(current + 1);
+      if (["ArrowLeft", "ArrowUp"].includes(e.key)) goTo(current - 1);
+    });
+
+    // Hover effect para el cursor en las cards
+																								  
+												
+												  
+															   
+						  
+
+													 
+											   
+										   
+										   
+	   
+    document.querySelectorAll(".card").forEach(c => {
+      c.addEventListener("mouseenter", () => cursor.classList.add("hovering"));
+      c.addEventListener("mouseleave", () => cursor.classList.remove("hovering"));
+      c.addEventListener("click", () => goTo([...document.querySelectorAll(".card")].indexOf(c)));
+    });
+
+    // Inicializar posición
+    goTo(0);
+  }
+															  
+
+  // ── Global UI (Funciona siempre, haya galería o no) ────────────────────────
+  
+  // Cursor custom
+  const cursor = document.getElementById("cursor");
+  window.addEventListener("mousemove", e => {
+    cursor.style.left = e.clientX + "px";
+    cursor.style.top = e.clientY + "px";
+  });
+
+  // Sidebar Logic
+  const sidebar = document.getElementById("sidebar");
+  const backdrop = document.getElementById("sb-backdrop");
+  const secName = document.getElementById("sbSectionName");
+																				  
+
+  const openSidebar = () => { sidebar.classList.add("open"); backdrop.classList.add("visible"); };
+  const closeSidebar = () => { sidebar.classList.remove("open"); backdrop.classList.remove("visible"); };
+										   
+
+  document.getElementById("sb-toggle").addEventListener("click", () => {
+    sidebar.classList.contains("open") ? closeSidebar() : openSidebar();
+
+					   
+
+																					  
+								 
+																	  
+
+						 
+														 
+									  
+
+					  
+								  
+			
+  });
+  backdrop.addEventListener("click", closeSidebar);
+
+  // Logo Animation Logic (Independiente)
+											  
+																							
+									   
+																			
+																				
+				   
+		   
+		 
+																																																					   
+														
+  const logoContainer = document.getElementById('logo-container');
+  const brandName = document.getElementById('brand-name');
+  let timer;
+
+  if (logoContainer && brandName) {
+    logoContainer.addEventListener('mouseenter', () => {
+      clearTimeout(timer);
+									 
+								   
+      brandName.classList.add('expanded');
+    });
+	 
+						   
+									 
+																					   
+																						   
+	 
+
+    logoContainer.addEventListener('mouseleave', () => {
+      timer = setTimeout(() => {
+        brandName.classList.remove('expanded');
+      }, 1000);
+    });
+		
+
+																				 
+																					
+																					   
+
+																																																					  
+																 
+			
+
+
+																	
+															
+													   
+
+    logoContainer.addEventListener('click', () => {
+																		   
+      clearTimeout(timer);
+
+																  
+      const isExpanded = brandName.classList.toggle('expanded');
+
+																   
+      if (isExpanded) {
+        timer = setTimeout(() => brandName.classList.remove('expanded'), 3000);
+											   
+												   
+      }
+    });
+  }
+
+  // Modal Logic
+  const modal = document.getElementById("modal");
+  if (modal) {
+    const modalImg = document.getElementById("modal-img");
+    const modalTitle = document.getElementById("modal-title");
+    const modalSub = document.getElementById("modal-sub");
+
+    document.addEventListener("click", e => {
+      const btn = e.target.closest(".card-link");
+      if (btn) {
+        modalImg.src = btn.dataset.src;
+        modalTitle.textContent = btn.dataset.title;
+        modalSub.textContent = btn.dataset.sub;
+        modal.classList.add("open");
+      }
+    });
+
+    document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
+    document.getElementById("modal-backdrop").addEventListener("click", () => modal.classList.remove("open"));
+  }
+										   
+														
+   
+
+  // Init general
+  setTimeout(() => document.body.classList.add("loaded"), 100);
+
+  </script>
+ </body>
+</html>

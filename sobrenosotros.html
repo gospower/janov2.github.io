@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOBRE NOSOTROS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Bebas+Neue&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a08;
+      --fg: #e8e2d5;
+      --accent: #c8a96e;
+      --muted: rgba(232, 226, 213, 0.35);
+      --card-w: clamp(260px, 38vw, 520px);
+      --card-h: clamp(340px, 90vh, 780px);
+      --gap: clamp(30px, 2vw, 2px);
+      --pad: clamp(32px, 6vw, 80px);
+      --sb-w: 48px;
+      --sb-open: 240px;
+    }
+
+    html {
+      width: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background: var(--bg);
+      color: var(--fg);
+      cursor: none;
+    }
+
+    body {
+      width: 100%;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      cursor: none;
+      animation: fadeIn 0.9s ease forwards;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    /* ── Cursor ── */
+    #cursor {
+      position: fixed; top: 0; left: 0;
+      width: 10px; height: 10px;
+      background: var(--accent); border-radius: 50%;
+      pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width .25s ease, height .25s ease, opacity .25s ease;
+      mix-blend-mode: difference;
+    }
+    #cursor.hovering { width: 48px; height: 48px; opacity: .6; }
+
+    /* ── Header ── */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      padding: 32px var(--pad);
+      padding-left: calc(var(--sb-w) + var(--pad));
+      display: flex; align-items: flex-end; justify-content: space-between;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(10,10,8,0.9) 0%, transparent 100%);
+    }
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(22px, 3vw, 36px);
+      letter-spacing: .18em; line-height: 1;
+    }
+    .header-meta {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 13px; font-style: italic;
+      color: var(--muted); letter-spacing: .08em;
+    }
+
+    /* ── Textures / Effects ── */
+    .hatch {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.06;
+      background-image: repeating-linear-gradient(45deg, var(--fg) 0px, var(--fg) 1px, transparent 1px, transparent 8px);
+    }
+    .glow {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      opacity: 0; transition: opacity 1s ease;
+      background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(200,169,110,.06), transparent 70%);
+    }
+    body.loaded .glow { opacity: 1; }
+
+    /* ── Sidebar ── */
+    #sidebar {
+      position: fixed; top: 0; left: 0; height: 100%;
+      width: var(--sb-w);
+      z-index: 600;
+      display: flex; flex-direction: column;
+      background: rgba(8,8,6,.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-right: 1px solid rgba(232,226,213,.08);
+      transition: width .52s cubic-bezier(.16,1,.3,1);
+      overflow: hidden;
+    }
+    #sidebar.open { width: var(--sb-open); }
+
+    #sb-toggle {
+      flex: 0 0 auto; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+      background: none; border: none; cursor: none;
+    }
+    .hbg { display: flex; flex-direction: column; gap: 5px; width: 18px; }
+    .hbg span {
+      display: block; height: 1px; background: var(--fg);
+      transform-origin: center;
+      transition: transform .42s cubic-bezier(.16,1,.3,1), opacity .28s ease;
+    }
+    .hbg span:nth-child(2) { width: 12px; }
+    #sidebar.open .hbg span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+    #sidebar.open .hbg span:nth-child(2) { opacity: 0; transform: scaleX(0); }
+    #sidebar.open .hbg span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+
+    .sb-rule { height: 1px; background: rgba(232,226,213,.07); margin: 0 13px; flex: 0 0 auto; }
+
+    .sb-nav { flex: 1; display: flex; flex-direction: column; padding: 10px 0; overflow: hidden; }
+    .sb-nav a {
+      display: flex; align-items: center; gap: 15px;
+      padding: 0 13px; height: 50px;
+      text-decoration: none; white-space: nowrap;
+      position: relative; transition: background .22s ease;
+    }
+    .sb-nav a:hover { background: rgba(200,169,110,.06); }
+    .sb-nav a.active { background: rgba(200,169,110,.1); }
+    .sb-nav a.active::before {
+      content: ''; position: absolute;
+      left: 0; top: 50%; transform: translateY(-50%);
+      height: 20px; width: 2px;
+      background: var(--accent); border-radius: 0 2px 2px 0;
+    }
+    .sb-icon {
+      flex: 0 0 22px; height: 22px;
+      display: flex; align-items: center; justify-content: center;
+      opacity: .55; transition: opacity .22s ease;
+    }
+    .sb-nav a:hover .sb-icon,
+    .sb-nav a.active .sb-icon { opacity: 1; }
+    .sb-icon svg {
+      width: 15px; height: 15px; stroke: var(--fg); fill: none;
+      stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .sb-nav a.active .sb-icon svg { stroke: var(--accent); }
+    .sb-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 13px; letter-spacing: .22em; color: var(--fg);
+      opacity: 0; transform: translateX(-10px);
+      transition: opacity .3s ease .1s, transform .42s cubic-bezier(.16,1,.3,1) .06s;
+    }
+    #sidebar.open .sb-label { opacity: 1; transform: translateX(0); }
+    #sidebar.open .sb-nav a.active .sb-label { color: var(--accent); }
+
+    .sb-foot { flex: 0 0 auto; padding: 12px 0 24px; display: flex; justify-content: center; overflow: hidden; }
+    .sb-section-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 9px; font-style: italic;
+      letter-spacing: .16em; color: var(--muted);
+      writing-mode: vertical-rl; transform: rotate(180deg);
+      white-space: nowrap; transition: opacity .2s ease;
+    }
+    #sidebar.open .sb-section-name { opacity: 0; }
+
+    #sb-backdrop {
+      position: fixed; inset: 0; z-index: 599;
+      background: rgba(0,0,0,.45);
+      opacity: 0; pointer-events: none; transition: opacity .4s ease;
+    }
+    #sb-backdrop.visible { opacity: 1; pointer-events: all; }
+
+    /* ── Logo ── */
+    .logo-icon { height: 40px; width: auto; display: block; object-fit: contain; }
+    .logo-wrapper {
+      display: flex; align-items: center; cursor: pointer;
+      overflow: hidden; transition: all 0.5s ease; gap: 12px;
+      pointer-events: auto;
+    }
+    .brand-text {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 32px; line-height: 1; color: var(--fg);
+      letter-spacing: .18em; max-width: 0; opacity: 0;
+      white-space: nowrap;
+      transition: max-width 0.5s ease, opacity 0.3s ease, margin-left 0.3s ease;
+    }
+    .brand-text.expanded { max-width: 300px; opacity: 1; margin-left: 10px; }
+
+    /* ══════════════════════════════════════
+       MAIN CONTENT — SOBRE NOSOTROS
+    ══════════════════════════════════════ */
+    .main-content {
+      margin-left: var(--sb-w);
+      padding-top: 120px;
+      padding-bottom: 120px;
+    }
+
+    /* ── Hero Section ── */
+    .hero-section {
+      padding: 0 var(--pad);
+      padding-left: calc(var(--pad));
+      padding-bottom: 100px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 60px;
+      align-items: end;
+      border-bottom: 1px solid rgba(232,226,213,.08);
+    }
+
+    .hero-label {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .32em;
+      color: var(--accent); display: block;
+      margin-bottom: 20px;
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(52px, 8vw, 110px);
+      line-height: .92; letter-spacing: .04em;
+      color: var(--fg);
+    }
+
+    .hero-title em {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic; font-weight: 300;
+      font-size: clamp(48px, 7.2vw, 100px);
+      color: var(--accent);
+    }
+
+    .hero-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(17px, 1.6vw, 22px);
+      font-weight: 300; line-height: 1.75;
+      color: rgba(232, 226, 213, 0.7);
+      max-width: 500px;
+      align-self: end;
+    }
+
+    /* ── Section heading ── */
+    .section-heading {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding: 80px var(--pad) 48px;
+    }
+    .section-heading-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .32em;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+    .section-heading-line {
+      height: 1px; flex: 0 0 48px;
+      background: rgba(200,169,110,.35);
+    }
+    .section-heading-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(28px, 4vw, 48px);
+      letter-spacing: .12em; color: var(--fg);
+    }
+
+    /* ── Team Grid ── */
+    .team-grid {
+      padding: 0 var(--pad);
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 24vw, 320px), 1fr));
+      gap: 2px;
+    }
+
+    .member-card {
+      position: relative;
+      overflow: hidden;
+      background: rgba(232,226,213,.02);
+      border: 1px solid rgba(232,226,213,.06);
+      cursor: none;
+      transition: border-color .4s ease;
+    }
+    .member-card:hover { border-color: rgba(200,169,110,.25); }
+
+    .member-photo {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      display: block;
+      filter: grayscale(30%) brightness(.85);
+      transition: filter .6s ease, transform .8s cubic-bezier(.16,1,.3,1);
+    }
+    .member-card:hover .member-photo {
+      filter: grayscale(0%) brightness(.95);
+      transform: scale(1.04);
+    }
+
+    /* Placeholder foto si no hay imagen */
+    .member-photo-placeholder {
+      width: 100%;
+      aspect-ratio: 3/4;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(232,226,213,.04);
+      border-bottom: 1px solid rgba(232,226,213,.06);
+      gap: 12px;
+      transition: background .4s ease;
+    }
+    .member-card:hover .member-photo-placeholder {
+      background: rgba(200,169,110,.04);
+    }
+    .placeholder-icon {
+      width: 56px; height: 56px;
+      border: 1px solid rgba(200,169,110,.3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .placeholder-icon svg {
+      width: 24px; height: 24px;
+      stroke: var(--accent); fill: none;
+      stroke-width: 1.2; stroke-linecap: round;
+    }
+    .placeholder-label {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 11px; font-style: italic;
+      color: var(--muted); letter-spacing: .1em;
+    }
+
+    .member-info {
+      padding: 20px 24px 26px;
+    }
+    .member-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 10px; letter-spacing: .3em;
+      color: var(--accent); display: block;
+      margin-bottom: 6px;
+    }
+    .member-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(20px, 2vw, 26px);
+      font-weight: 300; line-height: 1.1;
+      letter-spacing: .02em; color: var(--fg);
+    }
+    .member-role {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .22em;
+      color: var(--accent); margin-top: 4px;
+      display: block;
+    }
+    .member-bio {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 14px; font-style: italic;
+      color: var(--muted); line-height: 1.65;
+      margin-top: 12px; letter-spacing: .03em;
+    }
+
+    /* ── Divider ── */
+    .section-divider {
+      margin: 0 var(--pad);
+      height: 1px;
+      background: linear-gradient(to right, transparent, rgba(200,169,110,.2), transparent);
+    }
+
+    /* ── Work Areas ── */
+    .areas-section {
+      padding: 0 var(--pad);
+    }
+
+    .area-item {
+      display: grid;
+      grid-template-columns: 80px 1fr auto;
+      align-items: start;
+      gap: 32px;
+      padding: 40px 0;
+      border-bottom: 1px solid rgba(232,226,213,.06);
+      cursor: none;
+      transition: background .3s ease;
+      position: relative;
+    }
+    .area-item:last-child { border-bottom: none; }
+
+    .area-item::before {
+      content: '';
+      position: absolute;
+      left: -var(--pad); right: -var(--pad);
+      top: 0; bottom: 0;
+      background: rgba(200,169,110,.03);
+      opacity: 0;
+      transition: opacity .4s ease;
+      pointer-events: none;
+    }
+    .area-item:hover::before { opacity: 1; }
+
+    .area-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .28em;
+      color: rgba(200,169,110,.45);
+      padding-top: 8px;
+    }
+    .area-body { min-width: 0; }
+    .area-name {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(26px, 4vw, 52px);
+      letter-spacing: .08em; color: var(--fg);
+      line-height: 1;
+      transition: color .3s ease;
+    }
+    .area-item:hover .area-name { color: var(--accent); }
+    .area-desc {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(15px, 1.4vw, 18px);
+      font-weight: 300; font-style: italic;
+      color: rgba(232,226,213,.55);
+      line-height: 1.65; margin-top: 10px;
+      max-width: 600px;
+    }
+    .area-tags {
+      display: flex; flex-wrap: wrap; gap: 8px;
+      margin-top: 16px;
+    }
+    .area-tag {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 10px; letter-spacing: .22em;
+      color: var(--accent);
+      border: 1px solid rgba(200,169,110,.2);
+      padding: 4px 10px;
+      transition: border-color .3s ease, background .3s ease;
+    }
+    .area-item:hover .area-tag {
+      border-color: rgba(200,169,110,.45);
+      background: rgba(200,169,110,.05);
+    }
+    .area-arrow {
+      width: 32px; height: 32px;
+      border: 1px solid rgba(232,226,213,.12);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin-top: 8px;
+      transition: border-color .3s ease, background .3s ease, transform .4s cubic-bezier(.16,1,.3,1);
+      flex-shrink: 0;
+    }
+    .area-item:hover .area-arrow {
+      border-color: var(--accent);
+      background: rgba(200,169,110,.1);
+      transform: rotate(45deg);
+    }
+    .area-arrow svg {
+      width: 12px; height: 12px;
+      stroke: var(--muted); fill: none;
+      stroke-width: 1.5; stroke-linecap: round;
+      transition: stroke .3s ease;
+    }
+    .area-item:hover .area-arrow svg { stroke: var(--accent); }
+
+    /* ── Footer Quote ── */
+    .footer-quote {
+      padding: 100px var(--pad) 80px;
+      text-align: center;
+      border-top: 1px solid rgba(232,226,213,.06);
+      margin-top: 40px;
+    }
+    .quote-mark {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 80px; line-height: .5;
+      color: var(--accent); opacity: .3;
+      display: block; margin-bottom: 20px;
+    }
+    .quote-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(22px, 2.8vw, 36px);
+      font-weight: 300; font-style: italic;
+      color: rgba(232,226,213,.7);
+      line-height: 1.5; max-width: 700px;
+      margin: 0 auto;
+    }
+    .quote-author {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 11px; letter-spacing: .3em;
+      color: var(--accent); margin-top: 28px;
+      display: block;
+    }
+
+    /* ── Modal ── */
+    #modal {
+      position: fixed; inset: 0; z-index: 800;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity .4s ease;
+    }
+    #modal.open { opacity: 1; pointer-events: all; }
+    #modal-backdrop {
+      position: absolute; inset: 0;
+      background: rgba(4,4,3,.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    #modal-content {
+      position: relative; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+      max-width: min(90vw, 860px);
+      transform: scale(.94) translateY(16px);
+      transition: transform .45s cubic-bezier(.16,1,.3,1);
+    }
+    #modal.open #modal-content { transform: scale(1) translateY(0); }
+    #modal-img { display: block; max-width: 100%; max-height: 80vh; object-fit: contain; border-radius: 2px; box-shadow: 0 40px 100px rgba(0,0,0,.6); }
+    #modal-caption { margin-top: 20px; text-align: center; }
+    #modal-caption .m-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(18px, 2vw, 26px); font-weight: 300; letter-spacing: .04em; }
+    #modal-caption .m-sub { font-family: 'Cormorant Garamond', serif; font-size: 13px; font-style: italic; color: var(--muted); margin-top: 4px; letter-spacing: .06em; }
+    #modal-close {
+      position: fixed; top: 28px; right: 32px;
+      width: 40px; height: 40px;
+      background: none; border: 1px solid rgba(232,226,213,.15);
+      border-radius: 50%; cursor: none;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color .2s ease, background .2s ease; z-index: 2;
+    }
+    #modal-close:hover { border-color: var(--accent); background: rgba(200,169,110,.08); }
+    #modal-close svg { width: 14px; height: 14px; stroke: var(--fg); fill: none; stroke-width: 1.6; stroke-linecap: round; }
+
+    /* ── Scroll reveal ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity .8s ease, transform .8s cubic-bezier(.16,1,.3,1);
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="cursor"></div>
+  <div class="hatch"></div>
+  <div class="glow"></div>
+  <div id="sb-backdrop"></div>
+
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <button id="sb-toggle" aria-label="Menú">
+      <div class="hbg"><span></span><span></span><span></span></div>
+    </button>
+    <div class="sb-rule"></div>
+    <div class="sb-nav">
+      <a href="index.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        <span class="sb-label">Home</span>
+      </a>
+      <a href="proyectos.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
+        <span class="sb-label">Proyectos</span>
+      </a>
+      <a href="sobrenosotros.html" class="active">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+        <span class="sb-label">Sobre nosotros</span>
+      </a>
+      <a href="contacto.html">
+        <span class="sb-icon"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+        <span class="sb-label">Contacto</span>
+      </a>
+    </div>
+    <div class="sb-rule"></div>
+    <div class="sb-foot">
+      <span class="sb-section-name" id="sbSectionName">Nosotros</span>
+    </div>
+  </nav>
+
+  <!-- HEADER -->
+  <header>
+    <div id="logo-container" class="logo-wrapper">
+      <img src="ISO JANO.png" alt="Logo" class="logo-icon">
+      <span id="brand-name" class="brand-text">JANO | NOSOTROS</span>
+    </div>
+    <div class="header-meta">Sobre nosotros</div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- ── HERO ── -->
+    <section class="hero-section reveal">
+      <div>
+        <span class="hero-label">Sobre nosotros</span>
+        <h1 class="hero-title">
+          Quiénes<br><em>somos</em>
+        </h1>
+      </div>
+      <p class="hero-text">
+        <!--
+          ═══════════════════════════════════════
+          REEMPLAZÁ este texto con la descripción
+          general de la empresa / estudio.
+          ═══════════════════════════════════════
+        -->
+        Somos un estudio creativo comprometido con la excelencia visual.
+        Cada proyecto es una oportunidad de construir algo que perdure —
+        entre la forma y el concepto, entre la técnica y la emoción.
+      </p>
+    </section>
+
+    <!-- ── EQUIPO ── -->
+    <div class="section-heading reveal">
+      <span class="section-heading-num">01</span>
+      <div class="section-heading-line"></div>
+      <h2 class="section-heading-title">El equipo</h2>
+    </div>
+
+    <div class="team-grid">
+
+      <!--
+        ═══════════════════════════════════════════════════════
+        INTEGRANTE 1
+        - Reemplazá "ISO JANO.png" con la foto real
+          o borrá el <img> y dejá el .member-photo-placeholder
+        - Completá nombre, rol y bio
+        ═══════════════════════════════════════════════════════
+      -->
+      <article class="member-card reveal">
+        <div class="member-photo-placeholder">
+          <div class="placeholder-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <span class="placeholder-label">foto del integrante</span>
+        </div>
+        <!-- Si tenés foto, usá esto en lugar del placeholder:
+        <img class="member-photo" src="foto-nombre.jpg" alt="Nombre Apellido" /> -->
+        <div class="member-info">
+          <span class="member-num">01</span>
+          <h3 class="member-name">Nombre Apellido</h3>
+          <span class="member-role">Rol / Cargo</span>
+          <p class="member-bio">
+            Breve descripción del integrante: formación, especialidad,
+            qué aporta al equipo o lo que consideres relevante.
+          </p>
+        </div>
+      </article>
+
+      <!-- INTEGRANTE 2 -->
+      <article class="member-card reveal">
+        <div class="member-photo-placeholder">
+          <div class="placeholder-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <span class="placeholder-label">foto del integrante</span>
+        </div>
+        <div class="member-info">
+          <span class="member-num">02</span>
+          <h3 class="member-name">Nombre Apellido</h3>
+          <span class="member-role">Rol / Cargo</span>
+          <p class="member-bio">
+            Breve descripción del integrante: formación, especialidad,
+            qué aporta al equipo o lo que consideres relevante.
+          </p>
+        </div>
+      </article>
+
+      <!-- INTEGRANTE 3 -->
+      <article class="member-card reveal">
+        <div class="member-photo-placeholder">
+          <div class="placeholder-icon">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+          </div>
+          <span class="placeholder-label">foto del integrante</span>
+        </div>
+        <div class="member-info">
+          <span class="member-num">03</span>
+          <h3 class="member-name">Nombre Apellido</h3>
+          <span class="member-role">Rol / Cargo</span>
+          <p class="member-bio">
+            Breve descripción del integrante: formación, especialidad,
+            qué aporta al equipo o lo que consideres relevante.
+          </p>
+        </div>
+      </article>
+
+      <!--
+        Para agregar más integrantes, copiá el bloque <article>...</article>
+        de arriba y cambiá el número en .member-num
+      -->
+
+    </div><!-- /team-grid -->
+
+
+    <!-- ── ÁREAS DE TRABAJO ── -->
+    <div class="section-heading reveal" style="padding-top: 100px;">
+      <span class="section-heading-num">02</span>
+      <div class="section-heading-line"></div>
+      <h2 class="section-heading-title">Áreas de trabajo</h2>
+    </div>
+
+    <div class="areas-section">
+
+      <!--
+        ═══════════════════════════════════════════════════════
+        ÁREA 1
+        - Reemplazá "Nombre del Área" con el área real
+        - Completá la descripción
+        - Modificá o borrá los .area-tag según corresponda
+        ═══════════════════════════════════════════════════════
+      -->
+      <div class="area-item reveal">
+        <span class="area-num">01</span>
+        <div class="area-body">
+          <h3 class="area-name">Nombre del Área</h3>
+          <p class="area-desc">
+            Descripción del área de trabajo: qué hacen, cómo lo hacen,
+            cuál es su enfoque o metodología. Una o dos oraciones que definan
+            el espíritu de esta disciplina dentro del estudio.
+          </p>
+          <div class="area-tags">
+            <span class="area-tag">Servicio A</span>
+            <span class="area-tag">Servicio B</span>
+            <span class="area-tag">Servicio C</span>
+          </div>
+        </div>
+        <div class="area-arrow">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </div>
+      </div>
+
+      <!-- ÁREA 2 -->
+      <div class="area-item reveal">
+        <span class="area-num">02</span>
+        <div class="area-body">
+          <h3 class="area-name">Nombre del Área</h3>
+          <p class="area-desc">
+            Descripción del área de trabajo: qué hacen, cómo lo hacen,
+            cuál es su enfoque o metodología. Una o dos oraciones que definan
+            el espíritu de esta disciplina dentro del estudio.
+          </p>
+          <div class="area-tags">
+            <span class="area-tag">Servicio A</span>
+            <span class="area-tag">Servicio B</span>
+          </div>
+        </div>
+        <div class="area-arrow">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </div>
+      </div>
+
+      <!-- ÁREA 3 -->
+      <div class="area-item reveal">
+        <span class="area-num">03</span>
+        <div class="area-body">
+          <h3 class="area-name">Nombre del Área</h3>
+          <p class="area-desc">
+            Descripción del área de trabajo: qué hacen, cómo lo hacen,
+            cuál es su enfoque o metodología. Una o dos oraciones que definan
+            el espíritu de esta disciplina dentro del estudio.
+          </p>
+          <div class="area-tags">
+            <span class="area-tag">Servicio A</span>
+            <span class="area-tag">Servicio B</span>
+            <span class="area-tag">Servicio C</span>
+            <span class="area-tag">Servicio D</span>
+          </div>
+        </div>
+        <div class="area-arrow">
+          <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </div>
+      </div>
+
+      <!--
+        Para agregar más áreas, copiá el bloque .area-item de arriba
+        y cambiá el número, nombre, descripción y tags
+      -->
+
+    </div><!-- /areas-section -->
+
+    <!-- ── CITA / CIERRE ── -->
+    <div class="footer-quote reveal">
+      <!--
+        ═══════════════════════════════════════════════════════
+        CITA DE CIERRE (opcional)
+        Puede ser una frase de la empresa, un manifiesto corto,
+        o directamente borrás esta sección si no la necesitás.
+        ═══════════════════════════════════════════════════════
+      -->
+      <span class="quote-mark">"</span>
+      <p class="quote-text">
+        La frase que define al estudio, un manifiesto corto,
+        o algo que diga quiénes son con una sola oración.
+      </p>
+      <span class="quote-author">— JANO</span>
+    </div>
+
+  </main>
+
+  <!-- MODAL -->
+  <div id="modal">
+    <div id="modal-backdrop"></div>
+    <button id="modal-close" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+    <div id="modal-content">
+      <img id="modal-img" src="" alt="" />
+      <div id="modal-caption">
+        <div class="m-title" id="modal-title"></div>
+        <div class="m-sub"   id="modal-sub"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── Cursor custom ──────────────────────────────────────────────────
+    const cursor = document.getElementById("cursor");
+    window.addEventListener("mousemove", e => {
+      cursor.style.left = e.clientX + "px";
+      cursor.style.top  = e.clientY + "px";
+    });
+    document.querySelectorAll("a, button, .member-card, .area-item").forEach(el => {
+      el.addEventListener("mouseenter", () => cursor.classList.add("hovering"));
+      el.addEventListener("mouseleave", () => cursor.classList.remove("hovering"));
+    });
+
+    // ── Sidebar ────────────────────────────────────────────────────────
+    const sidebar  = document.getElementById("sidebar");
+    const backdrop = document.getElementById("sb-backdrop");
+    const openSidebar  = () => { sidebar.classList.add("open");  backdrop.classList.add("visible"); };
+    const closeSidebar = () => { sidebar.classList.remove("open"); backdrop.classList.remove("visible"); };
+    document.getElementById("sb-toggle").addEventListener("click", () => {
+      sidebar.classList.contains("open") ? closeSidebar() : openSidebar();
+    });
+    backdrop.addEventListener("click", closeSidebar);
+
+    // ── Logo animation ─────────────────────────────────────────────────
+    const logoContainer = document.getElementById("logo-container");
+    const brandName     = document.getElementById("brand-name");
+    let logoTimer;
+    if (logoContainer && brandName) {
+      logoContainer.addEventListener("mouseenter", () => {
+        clearTimeout(logoTimer);
+        brandName.classList.add("expanded");
+      });
+      logoContainer.addEventListener("mouseleave", () => {
+        logoTimer = setTimeout(() => brandName.classList.remove("expanded"), 1000);
+      });
+      logoContainer.addEventListener("click", () => {
+        clearTimeout(logoTimer);
+        const isExpanded = brandName.classList.toggle("expanded");
+        if (isExpanded) logoTimer = setTimeout(() => brandName.classList.remove("expanded"), 3000);
+      });
+    }
+
+    // ── Modal ──────────────────────────────────────────────────────────
+    const modal = document.getElementById("modal");
+    if (modal) {
+      document.getElementById("modal-close").addEventListener("click", () => modal.classList.remove("open"));
+      document.getElementById("modal-backdrop").addEventListener("click", () => modal.classList.remove("open"));
+    }
+
+    // ── Scroll reveal ──────────────────────────────────────────────────
+    const reveals = document.querySelectorAll(".reveal");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          // Pequeño delay escalonado para elementos en la misma sección
+          setTimeout(() => entry.target.classList.add("visible"), 60);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -40px 0px" });
+    reveals.forEach(el => observer.observe(el));
+
+    // ── Init ───────────────────────────────────────────────────────────
+    setTimeout(() => document.body.classList.add("loaded"), 100);
+  </script>
+</body>
+</html>
